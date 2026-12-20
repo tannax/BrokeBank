@@ -2,6 +2,12 @@
 
 Painel de finanças pessoais que roda 100% no navegador (sem servidor). Os dados ficam no `localStorage`, separados por usuário.
 
+## Prévia
+
+| Login | Painel |
+|-------|--------|
+| <img src="img/login.png" alt="Tela de login do Broke Bank" width="380"> | <img src="img/painel.png" alt="Painel com saldo, filtros e lista de movimentações" width="560"> |
+
 ## Funcionalidades
 
 - **Conta:** criar conta e entrar (senha guardada com hash SHA-256 + salt).
@@ -16,6 +22,7 @@ Painel de finanças pessoais que roda 100% no navegador (sem servidor). Os dados
 ```
 index.html      única página (entrar, criar conta e painel)
 css/styles.css  estilos
+img/            prints usados no README
 js/app.js       toda a lógica
 ```
 
