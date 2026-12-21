@@ -114,8 +114,24 @@
                     </section>
                 </aside>
 
+                <div class="content">
+                <section class="panel" id="chart-panel" aria-labelledby="chart-title" hidden>
+                    <div class="panel-head">
+                        <h2 id="chart-title">Evolução mensal</h2>
+                        <ul class="legend">
+                            <li>Receitas</li>
+                            <li>Despesas</li>
+                        </ul>
+                    </div>
+                    <p class="hint">Selecione um mês para filtrar a lista. O gráfico respeita os filtros de categoria e tipo.</p>
+                    <div class="chart" id="chart"></div>
+                </section>
+
                 <section class="panel list-panel" aria-labelledby="list-title">
-                    <h2 id="list-title">Movimentações</h2>
+                    <div class="panel-head">
+                        <h2 id="list-title">Movimentações</h2>
+                        <button type="button" class="btn btn-light" id="export-csv">Exportar CSV</button>
+                    </div>
 
                     <div class="filters">
                         <div>
@@ -145,6 +161,7 @@
                         <button type="button" class="btn btn-light" id="seed" hidden>Carregar exemplos</button>
                     </div>
                 </section>
+                </div>
             </div>
         </div>
     </main>

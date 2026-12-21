@@ -1,9 +1,11 @@
-// Broke Bank – Painel financeiro - Tudo roda no navegador; os dados ficam no localStorage, separados por usuário.
-
+/* Broke Bank – Painel financeiro
+ * Tudo roda no navegador; os dados ficam no localStorage, separados por usuário.
+ * Valores em dinheiro são guardados em centavos (inteiros) para evitar erros de ponto flutuante.
+ */
 (() => {
     'use strict';
 
-    //  Constantes 
+    //Constantes
     const KEYS = {
         users: 'brokebank.users',
         session: 'brokebank.session',
@@ -18,7 +20,7 @@
     const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
     const money = (cents) => brl.format(cents / 100);
 
-    //  Utilidades 
+    //Utilidades
     const $ = (id) => document.getElementById(id);
 
     function h(tag, attrs = {}, ...children) {
@@ -28,7 +30,7 @@
             if (key === 'class') el.className = value;
             else el.setAttribute(key, value === true ? '' : value);
         }
-        el.append(...children);
+        el.append(...children); // strings viram texto, nunca HTML
         return el;
     }
 
@@ -68,13 +70,14 @@
         return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
     }
 
-    //  Estado 
+    //Estado
     const state = {
         user: null,
         tx: [],
         filters: { month: '', category: '', type: '' },
         editingId: null,
         authMode: 'login',
+        chartFresh: true,
     };
 
     const els = {
@@ -91,12 +94,13 @@
         txSubmit: $('tx-submit'), txCancel: $('tx-cancel'),
         breakdownPanel: $('breakdown-panel'), breakdown: $('breakdown'),
         fMonth: $('f-month'), fCategory: $('f-category'), fType: $('f-type'), fClear: $('f-clear'),
+        exportCsv: $('export-csv'), chartPanel: $('chart-panel'), chart: $('chart'),
         listCount: $('list-count'), txList: $('tx-list'), empty: $('empty'), emptyText: $('empty-text'), seed: $('seed'),
     };
 
     const currentType = () => els.txForm.elements.type.value;
 
-    //  Sessão e autenticação 
+    //Sessão e autenticação
     function showAuth() {
         state.user = null;
         state.tx = [];
@@ -113,6 +117,7 @@
         state.tx = store.read(KEYS.tx(username), []);
         state.filters = { month: '', category: '', type: '' };
         state.editingId = null;
+        state.chartFresh = true;
         store.write(KEYS.session, username);
 
         els.sessionUser.textContent = username;
@@ -184,11 +189,11 @@
     }
 
     function logout() {
-        try { localStorage.removeItem(KEYS.session); } catch { }
+        try { localStorage.removeItem(KEYS.session); } catch {}
         showAuth();
     }
 
-    //  Movimentações
+    //Movimentações
     function persist() {
         if (!store.write(KEYS.tx(state.user), state.tx)) {
             setStatus('Não foi possível salvar no navegador. Os dados podem se perder ao recarregar.');
@@ -304,7 +309,42 @@
         setStatus('Exemplos carregados. Você pode editar ou excluir qualquer um.');
     }
 
-    // Filtros
+    //Exportar CSV
+    //separador ; e BOM para o Excel em português abrir com acentos e colunas certas
+    function exportCsv() {
+        const list = visibleTx();
+        if (!list.length) return;
+
+        //texto que começa com = + - @ vira fórmula no Excel, então ganha um apóstrofo na frente
+        const text = (value) => {
+            let s = String(value);
+            if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+            return /[";\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+        };
+        const number = (t) => (t.type === 'income' ? '' : '-') + (t.amount / 100).toFixed(2).replace('.', ',');
+
+        const lines = [
+            ['Data', 'Tipo', 'Categoria', 'Descrição', 'Valor (R$)'].join(';'),
+            ...list.map((t) => [
+                formatDate(t.date),
+                t.type === 'income' ? 'Receita' : 'Despesa',
+                text(t.category),
+                text(t.description),
+                number(t),
+            ].join(';')),
+        ];
+
+        const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = h('a', { href: url, download: `broke-bank-${state.filters.month || 'todos'}.csv` });
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setStatus(`${list.length} ${list.length === 1 ? 'movimentação exportada' : 'movimentações exportadas'} para CSV.`);
+    }
+
+    //Filtros
     const matches = (t, f) =>
         (!f.month || t.date.startsWith(f.month)) &&
         (!f.category || t.category === f.category) &&
@@ -324,11 +364,12 @@
         els.fType.value = state.filters.type;
     }
 
-    // Renderização
+    //Renderização
     function render() {
         renderFilterControls();
         const list = visibleTx();
         renderSummary(list);
+        renderChart();
         renderBreakdown(list);
         renderList(list);
     }
@@ -352,6 +393,63 @@
         els.splitOut.style.width = total ? `${(expense / total) * 100}%` : '0';
     }
 
+    //o gráfico ignora o filtro de mês (senão mostraria um mês só), mas respeita categoria e tipo
+    function renderChart() {
+        const rows = state.tx.filter((t) => matches(t, { ...state.filters, month: '' }));
+        els.chartPanel.hidden = rows.length === 0;
+        if (!rows.length) return;
+
+        const totals = new Map();
+        for (const t of rows) {
+            const key = t.date.slice(0, 7);
+            const m = totals.get(key) || { income: 0, expense: 0 };
+            m[t.type] += t.amount;
+            totals.set(key, m);
+        }
+
+        //todos os meses entre o primeiro e o último, inclusive os sem movimento; mostra os 12 mais recentes
+        const keys = [...totals.keys()].sort();
+        let [y, m] = keys[0].split('-').map(Number);
+        const [lastY, lastM] = keys[keys.length - 1].split('-').map(Number);
+        const months = [];
+        while (y < lastY || (y === lastY && m <= lastM)) {
+            months.push(`${y}-${pad(m)}`);
+            if (++m > 12) { m = 1; y++; }
+        }
+        const shown = months.slice(-12);
+
+        const get = (key) => totals.get(key) || { income: 0, expense: 0 };
+        const top = Math.max(1, ...shown.map((key) => Math.max(get(key).income, get(key).expense)));
+        const height = (cents) => (cents ? `height:max(3px, ${(cents / top) * 100}%)` : 'height:0');
+        const short = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
+
+        const keepScroll = els.chart.scrollLeft;
+        els.chart.replaceChildren(...shown.map((key) => {
+            const { income, expense } = get(key);
+            const balance = income - expense;
+            const [yy, mm] = key.split('-');
+            const name = new Date(Number(yy), Number(mm) - 1, 1)
+                .toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
+            const selected = state.filters.month === key;
+            return h('button', {
+                type: 'button',
+                class: selected ? 'col on' : 'col',
+                'data-month': key,
+                'aria-pressed': String(selected),
+                'aria-label': `${monthLabel(key)}: receitas ${money(income)}, despesas ${money(expense)}, saldo ${money(balance)}`,
+            },
+                h('span', { class: 'bars' },
+                    h('span', { class: 'bar-in', style: height(income) }),
+                    h('span', { class: 'bar-out', style: height(expense) })),
+                h('span', { class: 'col-month' }, `${name}/${yy.slice(2)}`),
+                h('span', { class: `col-bal ${balance < 0 ? 'out' : 'in'}` }, (Math.abs(balance) < 100000 ? String(Math.round(balance / 100)) : short.format(balance / 100))));
+        }));
+
+        //na primeira vez mostra o mês mais recente (fim da barra de rolagem)
+        els.chart.scrollLeft = state.chartFresh ? els.chart.scrollWidth : keepScroll;
+        state.chartFresh = false;
+    }
+
     function renderBreakdown(list) {
         const byCategory = new Map();
         let total = 0;
@@ -372,6 +470,7 @@
 
     function renderList(list) {
         const n = list.length;
+        els.exportCsv.disabled = n === 0;
         els.listCount.textContent = n === 0 ? '' : `${n} ${n === 1 ? 'movimentação' : 'movimentações'}`;
 
         els.txList.replaceChildren(...list.map((t) =>
@@ -399,7 +498,7 @@
         }
     }
 
-    // Eventos
+    //Eventos
     els.authForm.addEventListener('submit', onAuthSubmit);
     els.authToggle.addEventListener('click', () => setAuthMode(state.authMode === 'login' ? 'register' : 'login'));
     els.logout.addEventListener('click', logout);
@@ -427,8 +526,17 @@
         render();
     });
     els.seed.addEventListener('click', loadExamples);
+    els.exportCsv.addEventListener('click', exportCsv);
+    els.chart.addEventListener('click', (event) => {
+        const col = event.target.closest('.col');
+        if (!col) return;
+        const month = col.dataset.month;
+        state.filters.month = state.filters.month === month ? '' : month;
+        render();
+        els.chart.querySelector(`[data-month="${month}"]`).focus();
+    });
 
-    // Início
+    //Início
     const savedUser = store.read(KEYS.session, null);
     const knownUser = savedUser && store.read(KEYS.users, []).some((u) => u.username === savedUser);
     if (knownUser) startSession(savedUser);

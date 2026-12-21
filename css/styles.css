@@ -375,7 +375,7 @@ select {
 /*  Filtros e listagem  */
 .filters {
     display: grid;
-    grid-template-columns: repeat(3, 1fr) auto;
+    grid-template-columns: minmax(10.5rem, 1.4fr) 1fr 1fr auto;
     gap: 0.75rem;
     align-items: end;
     margin-top: 0.5rem;
@@ -520,6 +520,125 @@ select {
     background: var(--out);
 }
 
+/*  Gráfico mensal e cabeçalhos de painel  */
+.content {
+    display: grid;
+    gap: 1.5rem;
+    min-width: 0;
+}
+
+.panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+}
+
+.btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.legend {
+    display: flex;
+    gap: 1rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+.legend li::before {
+    content: '';
+    display: inline-block;
+    width: 0.7rem;
+    height: 0.7rem;
+    margin-right: 0.35rem;
+    border-radius: 2px;
+    background: var(--in);
+}
+
+.legend li:last-child::before {
+    background: var(--out);
+}
+
+.hint {
+    margin: 0.35rem 0 0;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+.chart {
+    display: flex;
+    gap: 0.25rem;
+    margin-top: 1rem;
+    padding-bottom: 0.25rem;
+    overflow-x: auto;
+}
+
+.col {
+    flex: 1 0 54px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.4rem 0.15rem 0.35rem;
+    font: inherit;
+    color: var(--ink);
+    background: none;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    cursor: pointer;
+}
+
+.col:hover {
+    background: #f4f5f9;
+}
+
+.col.on {
+    background: #ebeefc;
+    border-color: #b6c0f2;
+}
+
+.bars {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 3px;
+    width: 100%;
+    height: 150px;
+    border-bottom: 1px solid var(--line);
+}
+
+.bar-in,
+.bar-out {
+    width: 40%;
+    max-width: 18px;
+    border-radius: 3px 3px 0 0;
+}
+
+.bar-in {
+    background: var(--in);
+}
+
+.bar-out {
+    background: var(--out);
+}
+
+.col-month {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.col-bal {
+    font-size: 0.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
 /*  Responsivo  */
 .grid>*,
 .filters>div {
@@ -528,7 +647,11 @@ select {
 
 @media (max-width: 860px) {
     .grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .panel {
+        min-width: 0;
     }
 
     /* os painéis da lateral passam a ser itens da grade para poder reordenar */
@@ -536,16 +659,24 @@ select {
         display: contents;
     }
 
+    .content {
+        display: contents;
+    }
+
     .form-panel {
         order: 1;
     }
 
-    .list-panel {
+    #chart-panel {
         order: 2;
     }
 
-    #breakdown-panel {
+    .list-panel {
         order: 3;
+    }
+
+    #breakdown-panel {
+        order: 4;
     }
 
     .filters {
