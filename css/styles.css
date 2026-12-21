@@ -521,45 +521,166 @@ select {
 }
 
 /*  Responsivo  */
+.grid>*,
+.filters>div {
+    min-width: 0;
+}
+
 @media (max-width: 860px) {
     .grid {
         grid-template-columns: 1fr;
     }
 
+    /* os painéis da lateral passam a ser itens da grade para poder reordenar */
     .side {
-        position: static;
+        display: contents;
+    }
+
+    .form-panel {
+        order: 1;
+    }
+
+    .list-panel {
+        order: 2;
+    }
+
+    #breakdown-panel {
+        order: 3;
     }
 
     .filters {
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .filters .btn {
-        grid-column: 1 / -1;
+        width: 100%;
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+        white-space: nowrap;
+    }
+
+    /* áreas de toque confortáveis */
+    .btn,
+    input[type="text"],
+    input[type="password"],
+    input[type="number"],
+    input[type="date"],
+    input[type="month"],
+    select {
+        min-height: 44px;
+    }
+
+    .seg label {
+        padding: 0.7rem;
+    }
+
+    .brand {
+        display: inline-block;
+        padding: 0.5rem 0;
+    }
+}
+
+@media (min-width: 360px) and (max-width: 860px) {
+    .row2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
     }
 }
 
 @media (max-width: 520px) {
-    .tx {
-        grid-template-columns: 1fr auto;
+    main {
+        padding-top: 1rem;
     }
 
-    .tx-date {
-        grid-column: 1 / -1;
+    .panel {
+        padding: 1rem;
     }
 
-    .tx-actions {
-        grid-column: 1 / -1;
-        justify-content: flex-end;
+    .auth {
+        padding-top: 1rem;
+    }
+
+    .auth-card {
+        padding: 1.25rem;
+    }
+
+    .session-user {
+        max-width: 8ch;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .totals {
         gap: 1.5rem;
     }
+
+    .totals dd {
+        font-size: 1.3rem;
+    }
+
+    /* item da lista: data e ações em cima, descrição e valor embaixo */
+    .tx {
+        grid-template-columns: 1fr auto;
+        grid-template-areas:
+            "date actions"
+            "main amount";
+        gap: 0 0.75rem;
+        padding: 0.4rem 0 0.7rem;
+    }
+
+    .tx-date {
+        grid-area: date;
+    }
+
+    .tx-actions {
+        grid-area: actions;
+        margin-right: -0.5rem;
+    }
+
+    .tx-main {
+        grid-area: main;
+    }
+
+    .tx-amount {
+        grid-area: amount;
+        align-self: start;
+    }
+
+    .tx-actions button {
+        min-height: 40px;
+        padding: 0.3rem 0.7rem;
+    }
+}
+
+/* telas com notch: respeita as áreas seguras */
+@supports (padding: max(0px)) {
+    .topbar {
+        padding-left: max(clamp(1rem, 4vw, 2rem), env(safe-area-inset-left));
+        padding-right: max(clamp(1rem, 4vw, 2rem), env(safe-area-inset-right));
+    }
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+button,
+.link {
+    touch-action: manipulation;
 }
 
 @media (prefers-reduced-motion: reduce) {
     * {
         transition: none !important;
+    }
+}
+
+/* qualquer tela de toque (inclui tablets) */
+@media (pointer: coarse) {
+    .tx-actions button {
+        min-height: 40px;
+        padding: 0.3rem 0.7rem;
     }
 }
