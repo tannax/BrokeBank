@@ -1,5 +1,4 @@
-//Formatação de dinheiro e datas. Valores em dinheiro são guardados em centavos (inteiros)
-//para evitar erros de ponto flutuante.
+//Formatação de dinheiro e datas. Valores em dinheiro são guardados em centavos (inteiros) para evitar erros de ponto flutuante.
 
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const compact = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
