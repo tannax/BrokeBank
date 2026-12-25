@@ -71,8 +71,7 @@ export function expensesByCategory(list) {
     return { total, rows };
 }
 
-//receitas e despesas por mês, com todos os meses entre o primeiro e o último
-//(inclusive os sem movimento) e limitado aos mais recentes
+//receitas e despesas por mês, com todos os meses entre o primeiro e o último (inclusive os sem movimento) e limitado aos mais recentes
 export function monthlySeries(list, limit = 12) {
     if (!list.length) return [];
 
