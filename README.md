@@ -12,6 +12,11 @@ Painel de finanças pessoais que roda 100% no navegador (sem servidor). Os dados
 - **Exportar CSV:** baixa a lista que está na tela (respeitando os filtros) em um arquivo que abre direto no Excel em português.
 - **Despesas por categoria:** barras com o peso de cada categoria no período filtrado.
 - **Exemplos:** botão para carregar dados de demonstração em uma conta vazia.
+ ## Prévia
+
+| Login | Painel |
+|-------|--------|
+| <img src="img/login.png" alt="Tela de login do Broke Bank" width="380"> | <img src="img/painel.png" alt="Painel com saldo, filtros e lista de movimentações" width="560"> |
 
 ## Estrutura
 
